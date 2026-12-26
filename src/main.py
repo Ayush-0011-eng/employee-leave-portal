@@ -1,7 +1,15 @@
+from datetime import datetime
+
 # Temporary in-memory storage (will connect to SQLite repository later)
 employees = {}
 leave_requests = {}
+attendance_records = {}  # {emp_id: {"Present": 0, "Absent": 0}}
+audit_logs = []
 request_counter = 101
+
+def log_action(action_text):
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    audit_logs.append(f"[{timestamp}] {action_text}")
 
 def show_main_menu():
     print("\n==========================================")
@@ -39,6 +47,8 @@ def add_employee_flow():
         return
 
     employees[emp_id] = {"name": name, "leave_balance": balance}
+    attendance_records[emp_id] = {"Present": 0, "Absent": 0}
+    log_action(f"Manager added employee {name} ({emp_id}) with {balance} leave days.")
     print(f"[Success] Employee '{name}' ({emp_id}) added with {balance} leave days.")
 
 def check_balance_flow():
@@ -80,11 +90,44 @@ def apply_leave_flow():
         "days": days,
         "status": "Pending"
     }
+    log_action(f"Employee {emp_id} applied for {days} days leave (Request ID: {req_id}).")
     print(f"[Success] Leave request {req_id} submitted for {days} days (Status: Pending).")
+
+def attendance_flow():
+    print("\n--- MARK / VIEW ATTENDANCE ---")
+    emp_id = input("Enter Employee ID: ").strip().upper()
+    if emp_id not in employees:
+        print(f"[Error] Employee ID '{emp_id}' not found.")
+        return
+
+    emp_name = employees[emp_id]["name"]
+    print("1. Mark Today's Attendance")
+    print("2. View Attendance Summary")
+    sub_choice = input("Choose option (1-2): ").strip()
+
+    if sub_choice == "1":
+        status = input("Enter status (P for Present / A for Absent): ").strip().upper()
+        if status == "P":
+            attendance_records[emp_id]["Present"] += 1
+            log_action(f"Attendance marked PRESENT for {emp_name} ({emp_id}).")
+            print(f"[Success] Marked PRESENT for {emp_name} ({emp_id}).")
+        elif status == "A":
+            attendance_records[emp_id]["Absent"] += 1
+            log_action(f"Attendance marked ABSENT for {emp_name} ({emp_id}).")
+            print(f"[Success] Marked ABSENT for {emp_name} ({emp_id}).")
+        else:
+            print("[Error] Invalid status. Enter 'P' or 'A'.")
+    elif sub_choice == "2":
+        rec = attendance_records[emp_id]
+        total = rec["Present"] + rec["Absent"]
+        print(f"\nAttendance Summary for {emp_name} ({emp_id}):")
+        print(f"Total Recorded Days: {total} | Present: {rec['Present']} | Absent: {rec['Absent']}")
+    else:
+        print("[Error] Invalid option. Choose 1 or 2.")
 
 def view_pending_leaves_flow():
     print("\n--- PENDING LEAVE REQUESTS ---")
-    pending = [ (rid, req) for rid, req in leave_requests.items() if req["status"] == "Pending" ]
+    pending = [(rid, req) for rid, req in leave_requests.items() if req["status"] == "Pending"]
     if not pending:
         print("No pending leave requests found.")
         return
@@ -116,12 +159,37 @@ def decide_leave_flow():
             return
         emp["leave_balance"] -= req["days"]
         req["status"] = "Approved"
+        log_action(f"Manager APPROVED {req_id} ({req['days']} days) for {req['emp_id']}. Remaining balance: {emp['leave_balance']}.")
         print(f"[Success] Request {req_id} Approved! {emp['name']}'s remaining balance is now {emp['leave_balance']} days.")
     elif decision == "R":
         req["status"] = "Rejected"
+        log_action(f"Manager REJECTED {req_id} for {req['emp_id']}.")
         print(f"[Success] Request {req_id} Rejected. {emp['name']}'s balance remains {emp['leave_balance']} days.")
     else:
         print("[Error] Invalid choice. Enter 'A' to Approve or 'R' to Reject.")
+
+def view_reports_and_logs_flow():
+    print("\n--- ATTENDANCE SUMMARY & AUDIT LOG ---")
+    print("1. Team Attendance Summary")
+    print("2. System Audit Log")
+    sub_choice = input("Choose option (1-2): ").strip()
+
+    if sub_choice == "1":
+        if not employees:
+            print("No employees registered yet.")
+            return
+        for emp_id, emp in employees.items():
+            rec = attendance_records[emp_id]
+            print(f"{emp['name']} ({emp_id}) -> Present: {rec['Present']} | Absent: {rec['Absent']} | Leave Balance: {emp['leave_balance']}")
+    elif sub_choice == "2":
+        if not audit_logs:
+            print("Audit log is currently empty.")
+            return
+        print("\n--- SYSTEM AUDIT LOG ---")
+        for entry in audit_logs:
+            print(entry)
+    else:
+        print("[Error] Invalid option. Choose 1 or 2.")
 
 def employee_menu():
     while True:
@@ -137,7 +205,7 @@ def employee_menu():
         elif choice == "2":
             apply_leave_flow()
         elif choice == "3":
-            print("[Info] Attendance feature coming in Day 8...")
+            attendance_flow()
         elif choice == "4":
             break
         else:
@@ -160,7 +228,7 @@ def manager_menu():
         elif choice == "3":
             decide_leave_flow()
         elif choice == "4":
-            print("[Info] Summary & Audit Log coming in Day 8...")
+            view_reports_and_logs_flow()
         elif choice == "5":
             break
         else:
