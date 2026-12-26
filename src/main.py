@@ -1,3 +1,7 @@
+# Temporary in-memory storage (will connect to SQLite repository later)
+employees = {}
+
+
 def show_main_menu():
     print("\n==========================================")
     print("  EMPLOYEE LEAVE & ATTENDANCE PORTAL")
@@ -6,6 +10,52 @@ def show_main_menu():
     print("2. Manager Menu")
     print("3. Exit")
     print("------------------------------------------")
+
+
+def add_employee_flow():
+    print("\n--- ADD NEW EMPLOYEE ---")
+    emp_id = input("Enter Employee ID (e.g., E101): ").strip().upper()
+    if not emp_id:
+        print("[Error] Employee ID cannot be blank.")
+        return
+
+    if emp_id in employees:
+        print(f"[Error] Employee ID '{emp_id}' already exists.")
+        return
+
+    name = input("Enter Employee Name (e.g., Asha): ").strip()
+    if not name:
+        print("[Error] Employee name cannot be blank.")
+        return
+
+    balance_str = input("Enter Initial Leave Balance (e.g., 5): ").strip()
+    try:
+        balance = int(balance_str)
+        if balance < 0:
+            print("[Error] Leave balance cannot be negative.")
+            return
+    except ValueError:
+        print("[Error] Invalid number. Please enter a whole number for leave balance.")
+        return
+
+    employees[emp_id] = {"name": name, "leave_balance": balance}
+    print(f"[Success] Employee '{name}' ({emp_id}) added with {balance} leave days.")
+
+
+def check_balance_flow():
+    print("\n--- CHECK LEAVE BALANCE ---")
+    emp_id = input("Enter Employee ID: ").strip().upper()
+    if not emp_id:
+        print("[Error] Employee ID cannot be blank.")
+        return
+
+    emp = employees.get(emp_id)
+    if not emp:
+        print(f"[Error] Employee ID '{emp_id}' not found.")
+        return
+
+    print(f"Employee: {emp['name']} ({emp_id}) | Remaining Leave Balance: {emp['leave_balance']} days")
+
 
 def employee_menu():
     while True:
@@ -17,7 +67,7 @@ def employee_menu():
         choice = input("Enter choice (1-4): ").strip()
 
         if choice == "1":
-            print("[Info] Check Leave Balance feature coming soon...")
+            check_balance_flow()
         elif choice == "2":
             print("[Info] Apply for Leave feature coming soon...")
         elif choice == "3":
@@ -26,6 +76,7 @@ def employee_menu():
             break
         else:
             print("[Error] Invalid choice. Please enter 1 to 4.")
+
 
 def manager_menu():
     while True:
@@ -38,7 +89,7 @@ def manager_menu():
         choice = input("Enter choice (1-5): ").strip()
 
         if choice == "1":
-            print("[Info] Add Employee feature coming soon...")
+            add_employee_flow()
         elif choice == "2":
             print("[Info] Pending Requests feature coming soon...")
         elif choice == "3":
@@ -49,6 +100,7 @@ def manager_menu():
             break
         else:
             print("[Error] Invalid choice. Please enter 1 to 5.")
+
 
 def main():
     while True:
@@ -64,6 +116,7 @@ def main():
             break
         else:
             print("[Error] Invalid selection. Please enter 1, 2, or 3.")
+
 
 if __name__ == "__main__":
     main()
